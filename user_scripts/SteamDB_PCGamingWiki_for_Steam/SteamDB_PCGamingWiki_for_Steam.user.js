@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         SteamDB & PCGamingWiki & HowLongToBeat for Steam
 // @namespace    SteamDB-PCGamingWiki-for-Steam.dontaz
-// @version      1.7
+// @version      1.8
 // @description  Добавляет на страницу Steam кнопки SteamDB, PCGamingWiki, HowLongToBeat и YouTube-трейлера, а также текущий онлайн и рейтинг, рассчитанный по формуле SteamDB из отзывов Steam. Работает и на страницах, заблокированных по региону.
 // @author       Dontaz
 // @match        https://store.steampowered.com/app/*
 // @match        https://store.steampowered.com/*
+// @icon         https://store.steampowered.com/favicon.ico
 // @grant        GM_xmlhttpRequest
 // @connect      api.steampowered.com
 // @connect      store.steampowered.com
@@ -20,6 +21,78 @@
 
     function isAppStorePage() {
         return /^\/app\/\d+/.test(window.location.pathname);
+    }
+
+    function parseAppReviewProps(html) {
+        try {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const node = doc.querySelector('[data-featuretarget="appreviews"]');
+            if (!node) return null;
+            const raw = node.getAttribute('data-props');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getReviewCounts(props) {
+        if (!props) return null;
+
+        const fo = props.filter_options || {};
+        if (typeof fo.nReviewsPositive === 'number' && typeof fo.nReviewsNegative === 'number') {
+            const total = fo.nReviewsPositive + fo.nReviewsNegative;
+            if (total > 0) return { positive: fo.nReviewsPositive, total: total };
+        }
+
+        const so = props.summary_options || {};
+        const global = so.summaryGlobalNoOutliers || so.summaryDisplayed || null;
+        if (global && global.nReviews > 0) {
+            return { positive: global.nReviewsPositive || 0, total: global.nReviews };
+        }
+
+        if (props.summary_num_reviews > 0) {
+            return { positive: props.summary_num_positive_reviews || 0, total: props.summary_num_reviews };
+        }
+
+        return null;
+    }
+
+    function calcSteamDbRating(positive, total) {
+        const ratio = positive / total;
+        return (ratio - (ratio - 0.5) * Math.pow(2, -Math.log10(total + 1))) * 100;
+    }
+
+    function setRatingText(text) {
+        const el = document.getElementById('s_rating');
+        if (el) el.innerText = text;
+    }
+
+    function loadRating(appId) {
+        const inlineNode = document.querySelector('[data-featuretarget="appreviews"]');
+        if (inlineNode) {
+            let props = null;
+            try { props = JSON.parse(inlineNode.getAttribute('data-props')); } catch (e) { props = null; }
+            const inlineCounts = getReviewCounts(props);
+            if (inlineCounts) {
+                setRatingText(calcSteamDbRating(inlineCounts.positive, inlineCounts.total).toFixed(2) + '%');
+                return;
+            }
+        }
+
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: `https://store.steampowered.com/app/${appId}/?cc=us&l=english`,
+            headers: { 'Accept-Language': 'en' },
+            onload: (res) => {
+                const counts = getReviewCounts(parseAppReviewProps(res.responseText));
+                if (counts) {
+                    setRatingText(calcSteamDbRating(counts.positive, counts.total).toFixed(2) + '%');
+                } else {
+                    setRatingText('N/A');
+                }
+            },
+            onerror: () => setRatingText('?')
+        });
     }
 
     function initScript() {
@@ -551,35 +624,7 @@
             }
         });
 
-        GM_xmlhttpRequest({
-            method: "GET",
-            url: `https://store.steampowered.com/appreviews/${appId}?json=1&purchase_type=all&language=all`,
-            onload: (res) => {
-                try {
-                    const data = JSON.parse(res.responseText);
-                    const summary = data.query_summary;
-                    const pos = summary.total_positive;
-                    const total = summary.total_reviews;
-                    const el = document.getElementById('s_rating');
-                    if (el) {
-                        if (total > 0) {
-                            const ratio = pos / total;
-                            const rating = ratio - (ratio - 0.5) * Math.pow(2, -Math.log10(total + 1));
-                            el.innerText = (rating * 100).toFixed(2) + '%';
-                        } else {
-                            el.innerText = 'N/A';
-                        }
-                    }
-                } catch(e) {
-                    const el = document.getElementById('s_rating');
-                    if (el) el.innerText = '?';
-                }
-            },
-            onerror: () => {
-                const el = document.getElementById('s_rating');
-                if (el) el.innerText = '?';
-            }
-        });
+        loadRating(appId);
     }
 
     initScript();
