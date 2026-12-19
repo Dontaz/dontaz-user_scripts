@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         SteamDB & PCGamingWiki & HowLongToBeat for Steam
 // @namespace    SteamDB-PCGamingWiki-for-Steam.dontaz
-// @version      1.8
-// @description  Добавляет на страницу Steam кнопки SteamDB, PCGamingWiki, HowLongToBeat и YouTube-трейлера, а также текущий онлайн и рейтинг, рассчитанный по формуле SteamDB из отзывов Steam. Работает и на страницах, заблокированных по региону.
+// @version      1.9
+// @description  Adds SteamDB, PCGamingWiki, HowLongToBeat, and YouTube trailer buttons to Steam store pages, along with current player counts and a rating calculated from Steam reviews using the SteamDB formula. Also works on region-locked pages.
 // @author       Dontaz
 // @match        https://store.steampowered.com/app/*
 // @match        https://store.steampowered.com/*
@@ -11,8 +11,8 @@
 // @connect      api.steampowered.com
 // @connect      store.steampowered.com
 // @run-at       document-idle
-// @updateURL    https://github.com/Dontaz/dontaz-user_scripts/raw/refs/heads/main/user_scripts/SteamDB_PCGamingWiki_for_Steam/SteamDB_PCGamingWiki_for_Steam.user.js
-// @downloadURL  https://github.com/Dontaz/dontaz-user_scripts/raw/refs/heads/main/user_scripts/SteamDB_PCGamingWiki_for_Steam/SteamDB_PCGamingWiki_for_Steam.user.js
+// @updateURL    https://raw.githubusercontent.com/Dontaz/dontaz-user_scripts/main/user_scripts/SteamDB_PCGamingWiki_for_Steam/SteamDB_PCGamingWiki_for_Steam.user.js
+// @downloadURL  https://raw.githubusercontent.com/Dontaz/dontaz-user_scripts/main/user_scripts/SteamDB_PCGamingWiki_for_Steam/SteamDB_PCGamingWiki_for_Steam.user.js
 // @supportURL   https://github.com/Dontaz/dontaz-user_scripts
 // ==/UserScript==
 
